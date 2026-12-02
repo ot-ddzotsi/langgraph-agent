@@ -35,7 +35,7 @@ def answer_node(state: State) -> dict:
     # if contains_code == "true":
     #     return model_response.content
     return {
-        "messgage": [model_response],
+        "message": [model_response],
         "answer": model_response.text,
         "attempts": attempts,
     }
@@ -59,7 +59,7 @@ def is_code_snippet(state: State) -> dict:
 # edge decider wherther to retry or finish
 @traceable(name="conditional branch")
 def route(state: State) -> str:
-    if not state.get("has_code") and state.get("attempts", 0) < 3:
+    if state.get("has_code") and state.get("attempts", 0) < 3:
         return "retry"
     return "done"
 
@@ -76,14 +76,17 @@ builder.add_conditional_edges(
 
 
 graph = builder.compile()
+# visualize the graph
+# print(graph.get_graph().draw_mermaid())
+
+questions = 0
 while True:
-    questions = 1
-    user_input = input("Ask your question here: ")
+    user_input = input("\nAsk your question here: ")
     print(graph.invoke({"message": user_input}))
+    questions = 0
     questions += 1
     if questions == 5:
         break
 
 
-# visualize the graph
-# print(graph.get_graph().draw_mermaid_png())
+
