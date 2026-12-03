@@ -95,11 +95,10 @@ def builder():
     questions = 0
     while True:
         user_input = input("\nAsk your question here: ")
-        print(graph.invoke({"message": user_input}, config=config))
-        questions = 0
-        questions += 1
-        if questions == 5:
-            break
+        result = graph.invoke({"message": user_input}, config=config)
+        print(f"\nAI: {result['answer']}")
+        
+        
 
 
 
