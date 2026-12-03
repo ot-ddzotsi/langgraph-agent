@@ -11,6 +11,15 @@ from langgraph.graph.message import add_messages
 from langsmith import traceable
 from langchain_core.messages import SystemMessage
 
+# checkpointer is used for short term memory (memory within a single chat session)
+# this is works with a chat id for each new chat
+
+import random
+from langgraph.checkpoint.memory import InMemorySaver
+from core.queries import migration
+
+
+
 llm_model = ChatGoogleGenerativeAI(model=os.getenv("AGENT_MODEL"))
 CHECK_CONTAINS_CODE = (
     "You are to check if this response contains any code snippet. \nif the code contains a code snippet reponde with true, else respond with false.\n no additional words"
@@ -63,30 +72,45 @@ def route(state: State) -> str:
         return "retry"
     return "done"
 
+def builder():
+    builder = StateGraph(State)
+    builder.add_node("answer", answer_node)
+    builder.add_node("is_code_snippet", is_code_snippet)
 
-builder = StateGraph(State)
-builder.add_node("answer", answer_node)
-builder.add_node("is_code_snippet", is_code_snippet)
-
-builder.add_edge(START, "answer")
-builder.add_edge("answer", "is_code_snippet")
-builder.add_conditional_edges(
-    "is_code_snippet", route, {"retry": "answer", "done": END}
-)
+    builder.add_edge(START, "answer")
+    builder.add_edge("answer", "is_code_snippet")
+    builder.add_conditional_edges(
+        "is_code_snippet", route, {"retry": "answer", "done": END}
+    )
 
 
-graph = builder.compile()
-# visualize the graph
-# print(graph.get_graph().draw_mermaid())
+    graph = builder.compile(checkpointer=InMemorySaver())
+    # visualize the graph
+    # print(graph.get_graph().draw_mermaid())
 
-questions = 0
-while True:
-    user_input = input("\nAsk your question here: ")
-    print(graph.invoke({"message": user_input}))
+    chat_id = random.randint(1, 999999999999)
+
+    config = {"configurable": {"thread_id": chat_id}}
+
     questions = 0
-    questions += 1
-    if questions == 5:
-        break
+    while True:
+        user_input = input("\nAsk your question here: ")
+        print(graph.invoke({"message": user_input}, config=config))
+        questions = 0
+        questions += 1
+        if questions == 5:
+            break
+
+
+
+
+
+if __name__ == "__main__":
+    # setup the db
+    migration()
+
+    # start the llm / main thing
+    builder()
 
 
 
