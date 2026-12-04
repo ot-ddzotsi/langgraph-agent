@@ -18,8 +18,6 @@ import random
 from langgraph.checkpoint.memory import InMemorySaver
 from core.queries import migration
 
-
-
 llm_model = ChatGoogleGenerativeAI(model=os.getenv("AGENT_MODEL"))
 CHECK_CONTAINS_CODE = (
     "You are to check if this response contains any code snippet. \nif the code contains a code snippet reponde with true, else respond with false.\n no additional words"
@@ -72,6 +70,7 @@ def route(state: State) -> str:
         return "retry"
     return "done"
 
+
 def builder():
     builder = StateGraph(State)
     builder.add_node("answer", answer_node)
@@ -82,7 +81,6 @@ def builder():
     builder.add_conditional_edges(
         "is_code_snippet", route, {"retry": "answer", "done": END}
     )
-
 
     graph = builder.compile(checkpointer=InMemorySaver())
     # visualize the graph
@@ -97,11 +95,6 @@ def builder():
         user_input = input("\nAsk your question here: ")
         result = graph.invoke({"message": user_input}, config=config)
         print(f"\nAI: {result['answer']}")
-        
-        
-
-
-
 
 
 if __name__ == "__main__":
@@ -110,6 +103,3 @@ if __name__ == "__main__":
 
     # start the llm / main thing
     builder()
-
-
-
